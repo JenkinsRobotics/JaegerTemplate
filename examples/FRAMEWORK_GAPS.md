@@ -156,3 +156,15 @@ viz (Studio's RViz-shaped job).
   (topic→type/publisher/rate/last-value) + `jaeger topics` CLI + protocol
   catalog frames — the Grafana/FANUC bind-anything property; prereq for
   the GUI-builder Suite app. Cheap: one bus = free catalog point.
+- PRIVILEGE BROKER (operator, 2026-07-14): JaegerOS is the SINGLE owner of
+  the computer's privileges — nothing else asks the OS directly. Tool-tier
+  gating (terminal/file/network) is SHIPPED; the macOS TCC layer
+  (camera/mic/screen/accessibility/automation prompts) is the gap — today
+  implicit in the app bundle, must become a framework-tier broker that
+  declares required entitlements, requests them, caches grants, reports
+  missing (feeds dependency-visibility). Forced by JP01 4.0 (robot needs
+  cam+mic+AppleEvents+AX coherently). Tier: framework. Pairs with P4.
+- MCU FIRMWARE OWNERSHIP (confirmed standard, not a gap): firmware owned by
+  whoever owns the device — workspace/firmware/<mcu>/ for board-specific
+  (JP01 MC01/AVC01 default), a driver module's firmware/ dir when the
+  MCU+protocol is reusable. Second-consumer rule governs graduation.
