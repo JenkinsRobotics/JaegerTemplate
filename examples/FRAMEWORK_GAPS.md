@@ -148,7 +148,7 @@ Tier 2 — operational muscle:
   doubles as Jaeger Train data capture).
 - Multi-machine node discovery (or explicitly: topology-declared by design —
   the whitepaper must choose and say so).
-- REAL-TIME FRAMING (doc, not code): hard real-time = MCU firmware tier;
+- REAL-TIME FRAMING (doc, not code): hard real-time = controller code tier;
   framework = command/supervision tier. True today; must be stated.
 Partial: dynamic per-node parameter reconfigure semantics; 3D robot-state
 viz (Studio's RViz-shaped job).
@@ -165,6 +165,6 @@ viz (Studio's RViz-shaped job).
   missing (feeds dependency-visibility). Forced by JP01 4.0 (robot needs
   cam+mic+AppleEvents+AX coherently). Tier: framework. Pairs with P4.
 - MCU FIRMWARE OWNERSHIP (confirmed standard, not a gap): firmware owned by
-  whoever owns the device — workspace/firmware/<mcu>/ for board-specific
+  whoever owns the device — workspace/controllers/<mcu>/ for board-specific
   (JP01 MC01/AVC01 default), a driver module's firmware/ dir when the
   MCU+protocol is reusable. Second-consumer rule governs graduation.
