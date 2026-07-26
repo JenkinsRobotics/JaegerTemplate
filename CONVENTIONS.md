@@ -49,6 +49,107 @@ building:
 A simulator is a body made of math — same capability names as a real
 body, so you teach in sim and deploy real with no code-path changes.
 
+## Designing a module
+
+A module owns a capability end to end. JaegerOS provides the plumbing —
+transport, discovery, lifecycle, supervision — and nothing else. Deciding
+what a host can *drive*, *monitor*, and *configure* is the module's job,
+not the framework's. Get this wrong and the capability is half-built even
+though the code works.
+
+### Declare three surfaces
+
+Every module declares all three in `module.yaml`. The shipped engine
+modules are the ground truth:
+
+| Surface | Field | `kokoro_tts` | `whisper_stt` |
+|---|---|---|---|
+| **General I/O** — any consumer | `consumes:` / `produces:` | `/act/speech` → `/sense/spoken` | → `/sense/transcript` |
+| **Agentic I/O** — a model | `tools:` | `text_to_speech` | `listen` |
+| **Configuration** | `config:` | `kokoro_tts` | `whisper_stt` |
+
+**Why two I/O surfaces and not one.** This is the ecosystem's deliberate
+divergence from ROS, so it is worth stating plainly: the topics serve
+*any* consumer — a plain Python project, a control loop, another node —
+exactly as ROS would. The `tools:` serve an **agent**, and can be shaped
+for what a model is good at: coarse-grained, named, described,
+permission-tiered, returning results phrased for a language model rather
+than a control loop. You might drive `/act/speech` directly from your own
+project and never touch the tool. An agent calls `text_to_speech` and
+gets an interface designed for it. **Same engine, two pipelines, two
+audiences.** ROS has no equivalent — services and actions exist for other
+nodes, not for a model.
+
+A module that declares topics but no tools is not "minimal", it is
+**incomplete**: it offers a capability an agent cannot reach.
+
+### Tools are the mechanism, never the policy
+
+The line that is easy to get wrong. A tool exposes *what the engine can
+do*. It must not encode *what a particular product wants done*.
+
+```
+✅  play_animation(asset_path, adapter, duration_ms)   mechanism
+❌  set_avatar_state(emotion="happy")                  policy
+```
+
+The second needs a character's emotion→asset table — content owned by
+the consumer, not by the engine. Ship the first; let the consumer map
+`"happy"` to an asset and call it. Same test for any module: if the tool
+needs to know something that differs per product, per character, or per
+deployment, that knowledge belongs to the consumer.
+
+### Add a telemetry topic if the module produces at a rate
+
+`health()` answers "is it alive". It does not answer "is it keeping up".
+A module emitting frames, audio chunks, or samples continuously should
+publish its own stats topic — measured rate against target, items
+emitted, items dropped, processing time, queue depth — on a **fixed low
+cadence, never per item** (per-item stats double the message rate of the
+thing they measure).
+
+Keep it off the data topic. Monitoring whether a face is keeping up must
+not require subscribing to its full pixel stream.
+
+### Decide deliberately what stays OUT
+
+A module is defined as much by what it refuses to own. Three tests, each
+learned from a real mistake:
+
+- **Would including it make this module require another module?** Then
+  it belongs to the consumer. An avatar auto-state driver that subscribes
+  to TTS topics turns an animation module into one that silently requires
+  a TTS engine.
+- **Is it a sink?** Renderers, displays, and transports are subscribers,
+  owned by whoever consumes the data. A module that embeds its renderer
+  can only ever serve that one renderer.
+- **Is it content?** Character assets, personas, and preset tables are a
+  product's, not an engine's.
+
+### Pin the framework, nothing else
+
+An engine module pins **JaegerOS only** — never the Mind, never a sibling
+module, never an authoring tool. The reason is concrete: a robot body has
+to be able to speak, listen, and show a face with no AI product
+installed. Enforce it with a test that parses imports rather than trusting
+discipline; see `tests/test_module_contract.py.example`.
+
+### Checklist
+
+- [ ] `module.yaml` declares `slot`, `kind`, `consumes`, `produces`,
+      `tools`, `config`, `factory`, `requires_libraries`
+- [ ] Every declared topic exists in the JaegerOS contract
+- [ ] Every declared tool is implemented, documented (an agent reads the
+      docstring), and validates its arguments — a model calling a tool
+      wrongly is expected traffic, so return a reason, never raise
+- [ ] `config.py` exports a Pydantic model matching the `config:` key
+- [ ] `requires_libraries` lists only TOP-LEVEL hard imports; lazily
+      imported optional engines stay out and degrade gracefully
+- [ ] A test asserts the manifest matches the implementations, so the
+      three surfaces cannot drift
+- [ ] A test asserts the module imports nothing above its tier
+- [ ] The module runs in a venv holding only `jaeger-os` and itself
+
 ## The three repo shapes
 
 This template scaffolds two of these; the third is documented here so

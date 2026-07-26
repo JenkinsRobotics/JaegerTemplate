@@ -39,12 +39,10 @@ version: 0.1.0
 #   engine      fills a capability slot (tts, stt, ...) — the shipped
 #               pattern today (kokoro_tts, whisper_stt).
 #   mind        the agent itself — singleton, slot mind.
-# PLANNED FIELD: ModuleSpec (jaeger_os/contract/modules.py) does not
-# validate `kind` yet (forbid_unknown_fields=True) — setting this on a
-# REAL module.yaml today will fail strict discovery until the schema
-# ships it. Safe to fill in here as forward-looking documentation of
-# intent; do not copy it into a module.yaml this repo actually loads
-# until TAXONOMY.md's "Module KINDS" section says the schema shipped.
+# SHIPPED (JaegerOS 0.9): ModuleSpec validates `kind` against the four
+# values above, and names the offending file if it is something else.
+# Optional — it defaults empty, so a module.yaml written before the field
+# existed still validates.
 kind: "{{kind}}"
 # kind: engine
 
@@ -54,13 +52,33 @@ consumes: []
 # consumes: [/act/{{package_name}}]
 
 # Bus topics this module PUBLISHES (the results/acks it produces).
+#
+# If this module produces at a RATE (frames, audio chunks, samples), add
+# a telemetry topic here too — measured rate vs target, items emitted,
+# items dropped, processing time, queue depth — published on a fixed low
+# cadence, never per item. health() answers "is it alive"; it does not
+# answer "is it keeping up". Keep telemetry OFF the data topic so a host
+# can monitor the module without subscribing to its full output stream.
 produces: []
-# produces: [/sense/{{package_name}}_result]
+# produces: [/sense/{{package_name}}_result, /sense/{{package_name}}_stats]
 
-# Tool names this module makes available to the agent's tool registry
-# (the tool ↔ node contract: "a tool does the networking, the node does
-# the execution" — the agent's tool call becomes a bus publish + a
-# correlation-ID wait for the ack on one of the `produces` topics above).
+# AGENTIC I/O — the second of this module's two I/O surfaces. The topics
+# above serve any consumer; these serve a MODEL, and can be shaped for
+# what a model is good at: coarse-grained, named, described, returning
+# results phrased for a language model. (The tool ↔ node contract: "a
+# tool does the networking, the node does the execution" — the tool call
+# becomes a bus publish + a correlation-ID wait for the ack on one of the
+# `produces` topics above.)
+#
+# Declare the MECHANISM, never the POLICY:
+#     play_animation(asset_path, adapter)     mechanism  ✅
+#     set_avatar_state(emotion="happy")       policy     ❌
+# The second needs a character's emotion->asset table — content owned by
+# the consumer, not by the engine. See CONVENTIONS.md "Designing a
+# module".
+#
+# An empty list is rarely right: a module with topics but no tools offers
+# a capability an agent cannot reach.
 tools: []
 # tools: [do_the_thing]
 
