@@ -46,10 +46,53 @@ version: 0.1.0
 kind: "{{kind}}"
 # kind: engine
 
+# ── topics ───────────────────────────────────────────────────────
+#
+# Every topic is a PATH:
+#
+#     /<category>/<class>/<message>
+#     /<category>/<class>/<instance>/<message>     when there is >1
+#
+# Three categories, split by DIRECTION relative to the brain — the one
+# property of a topic that never becomes debatable:
+#
+#   /sense/   input devices: camera, mic, touch, encoders — and derived
+#             readings too (transcript, detections). A reading is an
+#             input whether it came off a wire or out of a model.
+#   /act/     output devices: motor, display, speaker, light, estop.
+#             A display is an actuator that takes pixels the way a
+#             motor is one that takes velocity.
+#   /sys/     the framework's own traffic: health, node meta, tracing.
+#
+# The CLASS segment names the DEVICE, and one device's whole
+# conversation lives under one prefix — its command, its data, and its
+# feedback. Subscribe to /act/display/face0/ and you see all of it.
+# Do not split feedback into a separate category; that scatters one
+# device across two trees.
+#
+# Declare CANONICAL (instance-free) topics here. The runtime binds
+# instances: two cameras publish /sense/camera/cam0/image_raw and
+# /sense/camera/cam1/image_raw, and both resolve back to the single
+# /sense/camera/image_raw the contract registers. A subscriber to
+# /sense/camera/cam0/ never RECEIVES cam1 — the transport filters by
+# prefix, so the broker never forwards it.
+#
+# Instance ids are STABLE and OPAQUE: `cam0`, never `left_camera`.
+# Human-facing names live in the topology manifest and can be renamed
+# freely because nothing routes on them. This is where JaegerOS
+# departs from common ROS practice, where a semantic name in a topic
+# means you can never rename the thing without breaking subscribers.
+#
+# Everything declared here must already exist in
+# jaeger_os.contract.topics — dev/tests/test_framework_standards.py
+# fails the build otherwise. A topic that is not in the contract binds
+# a node to something nothing publishes, and the failure is SILENT:
+# subscribe succeeds, delivery never happens.
+
 # Bus topics this module SUBSCRIBES to (the commands it acts on).
 # Empty list if this module only produces (e.g. a pure sensor).
 consumes: []
-# consumes: [/act/{{package_name}}]
+# consumes: [/act/{{device_class}}/play, /act/{{device_class}}/stop]
 
 # Bus topics this module PUBLISHES (the results/acks it produces).
 #
@@ -60,7 +103,8 @@ consumes: []
 # answer "is it keeping up". Keep telemetry OFF the data topic so a host
 # can monitor the module without subscribing to its full output stream.
 produces: []
-# produces: [/sense/{{package_name}}_result, /sense/{{package_name}}_stats]
+# produces: [/act/{{device_class}}/frame, /act/{{device_class}}/state,
+#            /act/{{device_class}}/stats]
 
 # AGENTIC I/O — the second of this module's two I/O surfaces. The topics
 # above serve any consumer; these serve a MODEL, and can be shaped for

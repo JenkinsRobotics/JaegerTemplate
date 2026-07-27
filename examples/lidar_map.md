@@ -22,7 +22,7 @@ controller) + APP (Studio panel or a chat face rendering the map).
 | Module | Status | Slot | Notes |
 |---|---|---|---|
 | Lidar driver | **NEW** | `ranging` (**NEW slot** — no existing slot fits; `vision` is camera-shaped, not range-shaped) | `module.yaml` sketch below. |
-| SLAM/mapping node | **NEW module** | none (not a slot-bound engine module — more likely a `jaeger_os.nodes`-shaped compute node subscribing to scan + proprio, independent of the mind) | Consumes `/sense/scan` + `/sense/proprio`, produces `/sense/map` (and, arguably, a pose topic — see gaps). |
+| SLAM/mapping node | **NEW module** | none (not a slot-bound engine module — more likely a `jaeger_os.nodes`-shaped compute node subscribing to scan + proprio, independent of the mind) | Consumes `/sense/lidar/scan` + `/sense/proprio/state`, produces `/sense/slam/map` (and, arguably, a pose topic — see gaps). |
 | Viz | **EXISTS ✓, shape only** | — | Studio already has the panel-rendering pattern (trace view, health); a map-view panel would follow the same "subscribe to a bus topic, render it" shape Studio already uses — no new framework mechanism, just a new panel. |
 
 Lidar driver `module.yaml` sketch (**NEW** — nothing like this exists
@@ -33,7 +33,7 @@ module: rplidar_a1          # or whatever the real sensor is
 slot: ranging                # NEW slot — proposed
 version: 0.1.0
 consumes: []
-produces: [/sense/scan]       # NEW topic — see below
+produces: [/sense/lidar/scan]       # NEW topic — see below
 tools: []                     # a sensor driver typically registers no tools
 factory: rplidar_a1:make_ranging_node
 config: rplidar_a1
@@ -44,10 +44,10 @@ requires_libraries: [rplidar]  # whatever the real driver package is
 
 | Topic | Status | Notes |
 |---|---|---|
-| `/sense/scan` | **NEW — needed** | A lidar scan: angle range, per-beam ranges (or a point cloud), timestamp, frame reference. Nothing in `jaeger_os/contract/topics.py` today carries range data — `ProprioReading` is joint encoders/IMU, `CameraFrame` is pixels, neither fits. |
-| `/sense/map` | **NEW — needed** | The SLAM node's output: an occupancy grid or equivalent, at whatever rate the mapping algorithm updates it (not necessarily per-scan). |
-| a pose topic (`/sense/pose`?) | **NEW — needed, currently absent even in concept** | SLAM conventionally also emits "where am I in the map" separately from the map itself (ROS: `/tf`, `map`→`odom`→`base_link`). JaegerOS's existing `ProprioReading` is body-frame (joint/IMU), not world-frame — there is no existing topic for "estimated pose in a map," and no frame/transform concept at all in the contract today. |
-| `/sense/proprio` (consumed, not new) | **EXISTS ✓** | Already multi-field (`joints_rad`, `imu_quat`, `imu_omega`) — usable as odometry input to SLAM as-is, at least for a wheeled/IMU body. |
+| `/sense/lidar/scan` | **NEW — needed** | A lidar scan: angle range, per-beam ranges (or a point cloud), timestamp, frame reference. Nothing in `jaeger_os/contract/topics.py` today carries range data — `ProprioReading` is joint encoders/IMU, `CameraFrame` is pixels, neither fits. |
+| `/sense/slam/map` | **NEW — needed** | The SLAM node's output: an occupancy grid or equivalent, at whatever rate the mapping algorithm updates it (not necessarily per-scan). |
+| a pose topic (`/sense/slam/pose`?) | **NEW — needed, currently absent even in concept** | SLAM conventionally also emits "where am I in the map" separately from the map itself (ROS: `/tf`, `map`→`odom`→`base_link`). JaegerOS's existing `ProprioReading` is body-frame (joint/IMU), not world-frame — there is no existing topic for "estimated pose in a map," and no frame/transform concept at all in the contract today. |
+| `/sense/proprio/state` (consumed, not new) | **EXISTS ✓** | Already multi-field (`joints_rad`, `imu_quat`, `imu_omega`) — usable as odometry input to SLAM as-is, at least for a wheeled/IMU body. |
 
 ## Capability declarations
 

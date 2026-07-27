@@ -64,7 +64,7 @@ modules are the ground truth:
 
 | Surface | Field | `kokoro_tts` | `whisper_stt` |
 |---|---|---|---|
-| **General I/O** — any consumer | `consumes:` / `produces:` | `/act/speech` → `/sense/spoken` | → `/sense/transcript` |
+| **General I/O** — any consumer | `consumes:` / `produces:` | `/act/speech/say` → `/act/speech/spoken` | → `/sense/stt/transcript` |
 | **Agentic I/O** — a model | `tools:` | `text_to_speech` | `listen` |
 | **Configuration** | `config:` | `kokoro_tts` | `whisper_stt` |
 
@@ -74,7 +74,7 @@ divergence from ROS, so it is worth stating plainly: the topics serve
 exactly as ROS would. The `tools:` serve an **agent**, and can be shaped
 for what a model is good at: coarse-grained, named, described,
 permission-tiered, returning results phrased for a language model rather
-than a control loop. You might drive `/act/speech` directly from your own
+than a control loop. You might drive `/act/speech/say` directly from your own
 project and never touch the tool. An agent calls `text_to_speech` and
 gets an interface designed for it. **Same engine, two pipelines, two
 audiences.** ROS has no equivalent — services and actions exist for other
@@ -82,6 +82,77 @@ nodes, not for a model.
 
 A module that declares topics but no tools is not "minimal", it is
 **incomplete**: it offers a capability an agent cannot reach.
+
+### Naming a topic
+
+A topic is a **path**, not a string:
+
+```
+/sense/camera/cam0/image_raw
+ └cat─┘ └class┘ └inst┘ └─msg─┘
+```
+
+Subscribe to any prefix and the **transport** filters for you — the
+in-process bus and the ZMQ bus behave identically, so code that works
+fused does not break when a node moves to its own process:
+
+```
+/sense/                 every input
+/sense/camera/          every camera
+/sense/camera/cam0/     just that one — cam1 never arrives
+```
+
+That last line is the point. A flat namespace forces a consumer to
+receive everything and discard what it does not want: free in-process,
+81 MB/s of wasted link at 720p30 across a network.
+
+**Three categories, split by direction relative to the brain.**
+
+| | |
+|---|---|
+| `/sense/` | input devices — camera, mic, touch, encoders — and derived readings (transcript, detections). A reading is an input whether it came off a wire or out of a model. |
+| `/act/` | output devices — motor, display, speaker, light, estop. A display is an actuator that takes pixels the way a motor is one that takes velocity. |
+| `/sys/` | the framework's own traffic — health, node meta, tracing. |
+
+Direction is the one property of a topic that never becomes debatable.
+Richer taxonomies were tried and dropped: one family per *concern*
+(`/safety/`, `/telemetry/`, `/control/`, …) reads well in a table and
+then forces a judgement call at every new topic — is a servo fault
+`/safety/` or `/sense/`? — that nothing routes on.
+
+**The class segment names the DEVICE**, and one device's whole
+conversation lives under one prefix — command, data, and feedback
+together:
+
+```
+/act/display/face0/play    /act/display/face0/frame
+/act/display/face0/state   /act/display/face0/stats
+```
+
+Do not split feedback into its own category. It scatters one device
+across two trees and buys nothing.
+
+**Two rules make instances work.**
+
+1. **The instance id is stable and opaque** — `cam0`, never
+   `left_camera`. Human-facing names live in the topology manifest and
+   can be renamed freely because nothing routes on them. This is a
+   deliberate departure from common ROS practice: put a semantic name
+   in a topic and you can never rename the thing without breaking every
+   subscriber.
+2. **The last segment names the TYPE**, which is what lets an instance
+   id be runtime data the contract has never seen. Declare the
+   **canonical** (instance-free) topic in `module.yaml`; the runtime
+   binds instances, and every one resolves back to that single
+   registration.
+
+**Every topic you declare must already exist in
+`jaeger_os.contract.topics`.** `dev/tests/test_framework_standards.py`
+enforces it. Naming one that does not exist binds a node to something
+nothing publishes, and the failure is *silent* — the subscribe
+succeeds, delivery simply never happens. Need a topic the contract
+lacks? Add it to the contract first; a module may not invent wire
+truth.
 
 ### Tools are the mechanism, never the policy
 

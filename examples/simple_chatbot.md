@@ -35,7 +35,7 @@ describes (mind as a pluggable module like any other) is the gap.
 
 None needed beyond what's already used internally by the agent loop
 and persona pipeline — this example produces no bus traffic outside
-the existing `/sense/transcript`-shaped internal path (bypassed
+the existing `/sense/stt/transcript`-shaped internal path (bypassed
 entirely here since input is typed, not spoken). No new topics.
 
 ## Capability declarations

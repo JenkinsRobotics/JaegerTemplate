@@ -27,8 +27,8 @@ the shipped repo):
 module: kokoro_tts
 slot: tts
 version: 1.0.0
-consumes: [/act/speech, /act/speech_stop]
-produces: [/sense/spoken, /sense/tts_chunk]
+consumes: [/act/speech/say, /act/speech/stop]
+produces: [/act/speech/spoken, /act/speech/chunk]
 tools: [text_to_speech]
 factory: jaeger_kokoro_tts.nodes.kokoro_tts:make_tts_node
 config: kokoro_tts
@@ -39,10 +39,10 @@ requires_libraries: [kokoro, sounddevice, numpy]
 
 All existing, none new:
 
-- `/act/speech` (in) — text + voice + rate
-- `/act/speech_stop` (in) — barge-in / interrupt
-- `/sense/spoken` (out) — done-ack, correlation-ID matched
-- `/sense/tts_chunk` (out) — per-chunk amplitude, drives lip-sync elsewhere (unused here)
+- `/act/speech/say` (in) — text + voice + rate
+- `/act/speech/stop` (in) — barge-in / interrupt
+- `/act/speech/spoken` (out) — done-ack, correlation-ID matched
+- `/act/speech/chunk` (out) — per-chunk amplitude, drives lip-sync elsewhere (unused here)
 
 ## Capability declarations
 

@@ -23,10 +23,10 @@ shared one. Two flavors of the same underlying gap:
 - **Single-target joint motion** (turret): a parameterized `JointCommand`
   contract type (`joints: dict[str, float]` against a body-supplied
   range table) instead of one bespoke schema per robot.
-- **Multi-waypoint timed motion** (arm): `/act/motion`'s
+- **Multi-waypoint timed motion** (arm): `/act/motor/command`'s
   velocity/single-waypoint shape doesn't generalize to a six-joint
-  timed path at all — needs a new `/act/trajectory` +
-  `/sense/trajectory_status` topic pair, not just a parameterized
+  timed path at all — needs a new `/act/motor/trajectory` +
+  `/act/motor/trajectory_status` topic pair, not just a parameterized
   version of the existing one.
 
 ## 2. No spatial-sensing topic vocabulary (scan / map / pose)
@@ -36,7 +36,7 @@ shared one. Two flavors of the same underlying gap:
 `jaeger_os/contract/topics.py` has voice-shaped, motion-shaped, and
 animation-shaped topics — nothing range/spatial-shaped. Three new
 `msgspec.Struct` types are needed before this example is even
-stubbable: `/sense/scan` (range data), `/sense/map` (SLAM output), and
+stubbable: `/sense/lidar/scan` (range data), `/sense/slam/map` (SLAM output), and
 a pose topic (world-frame position estimate — currently no topic, and
 no coordinate-frame/transform convention at all, plays this role).
 

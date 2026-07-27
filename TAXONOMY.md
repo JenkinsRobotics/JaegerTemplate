@@ -90,8 +90,8 @@ coexist, ANY-OF readiness).
   module: kokoro_tts
   slot: tts
   version: 1.0.0
-  consumes: [/act/speech, /act/speech_stop]
-  produces: [/sense/spoken, /sense/tts_chunk]
+  consumes: [/act/speech/say, /act/speech/stop]
+  produces: [/act/speech/spoken, /act/speech/chunk]
   tools: [text_to_speech]
   factory: jaeger_kokoro_tts.nodes.kokoro_tts:make_tts_node
   config: kokoro_tts
@@ -120,14 +120,16 @@ DRIVER        owns ONE hardware device family, exclusively — device
 PROCESSING    software-only, universal by construction — touches
               topics, never devices.
 
-ENGINE        fills a capability slot (tts, stt, …) — the shipped
-              pattern today.
+ENGINE        fills a capability slot (tts, stt, animation, …) — the
+              shipped pattern today. Filling a slot is what makes it
+              an engine: a software-only module that no slot binds is
+              PROCESSING, not ENGINE.
 
 MIND          the agent itself — singleton, slot mind.
 ```
 
 - **DRIVER** — e.g. a `usb_camera` module publishing
-  `/sense/camera_frame`. Its whole job is standardizing the topic so
+  `/sense/camera/image_raw`. Its whole job is standardizing the topic so
   any camera in that family is interchangeable underneath it. The
   rule this kind exists to enforce: **nothing outside a driver-kind
   module may open a device.**
@@ -137,16 +139,24 @@ MIND          the agent itself — singleton, slot mind.
   produces the topic shape it expects. No shipped example exists yet
   — the pattern is real and ratified, the first processing-kind module
   is unbuilt.
-- **ENGINE** — `kokoro_tts` (`slot: tts`), `whisper_stt` (`slot: stt`).
-  Bundles engine code (a synthesis/recognition library) + a node,
-  bound to a slot. **Honest gap:** both shipped examples also touch
-  hardware directly inside their own node today (`kokoro_tts` owns the
-  speaker, `whisper_stt` owns the mic, both via the engine's own
-  library calls) — a driver/engine split would clean this up, but per
-  the second-consumer rule (this doc's own "role, not size" spirit,
-  restated in `CONVENTIONS.md`), that split is premature until a
-  second module actually needs the same raw device stream
-  independently.
+- **ENGINE** — `kokoro_tts` (`slot: tts`), `whisper_stt` (`slot: stt`),
+  `jaeger_animation` (`slot: animation`).
+  Bundles engine code (a synthesis/recognition/render library) + a
+  node, bound to a slot.
+
+  **Honest gap:** the two AUDIO engines touch hardware directly inside
+  their own node today — `kokoro_tts` owns the speaker, `whisper_stt`
+  owns the mic, both through the engine's own library calls — which is
+  what the driver rule says only a driver-kind module may do. A
+  driver/engine split would clean it up, but per the second-consumer
+  rule (this doc's "role, not size" spirit, restated in
+  `CONVENTIONS.md`) that split is premature until a second module
+  actually needs the same raw device stream independently.
+
+  `jaeger_animation` shows the shape the audio pair would take after
+  such a split: it renders to `/act/display/frame` and opens nothing,
+  so a window, an LED matrix, and JP01's AVC01 all drive from it
+  without the engine knowing any of them exist.
 - **MIND** — the agent core. Today: in-repo `jaeger_os/agent/` code
   with its own `module.yaml` at the root (0.9 step 3), not yet a
   swappable implementation the way `kokoro_tts` is — see this doc's
@@ -158,20 +168,30 @@ ecosystem today):
 ```
 lidar_driver module (kind: driver)
   owns: device talk (serial/USB), link health, its own config
-  exposes: /sense/scan             ← the ONLY thing downstream sees
+  exposes: /sense/lidar/scan             ← the ONLY thing downstream sees
                  │
                  ▼
 slam_processing module (kind: processing)
-  subscribes /sense/scan, produces /sense/map
+  subscribes /sense/lidar/scan, produces /sense/slam/map
   never touches a device — device-blind, portable to any lidar
-  hardware that also emits /sense/scan
+  hardware that also emits /sense/lidar/scan
 ```
 
-**Status:** `kind` is **(planned)** as a validated field —
-`ModuleSpec` (`jaeger_os/contract/modules.py`) doesn't have it yet
-(`forbid_unknown_fields = True`; a real `module.yaml` that adds `kind:`
-today fails strict validation until the schema ships it). See
-`module.yaml.example`'s `kind:` field for the scaffold and its four
+**Status: SHIPPED.** `ModuleSpec` (`jaeger_os/contract/modules.py`)
+carries `kind`, and `load_module` validates it against
+`MODULE_KINDS`, naming the offending file when it is something else.
+It defaults empty, so a `module.yaml` written before the field existed
+still validates — but every module in the ecosystem now declares it,
+and `dev/tests/test_framework_standards.py` fails a module that does
+not.
+
+What is still only a comment is the **driver-exclusivity rule**
+("nothing outside a driver-kind module may open a device"). Declaring
+`kind` was step one; enforcing that rule against it is a separate
+decision, and two shipped engines would fail it today — see the ENGINE
+note above.
+
+See `module.yaml.example`'s `kind:` field for the scaffold and its four
 enum values, and the JaegerOS vault's `Ownership_Model.md` /
 `Nodes_And_Modules.md` for the fuller ownership-rule writeup this
 section is the template-repo counterpart of.
@@ -285,7 +305,7 @@ already have enough information to index, per `JAEGER_ECOSYSTEM.md`
 
 | Category | Tagged by | Examples today |
 |---|---|---|
-| **Modules** | slot (role) + kind (ownership, **planned** field) | `tts` (kokoro_tts, kind: engine), `stt` (whisper_stt, kind: engine), `animation`, `media`, `messaging` (discord/telegram/imessage), `mind` (planned) |
+| **Modules** | slot (role) + kind (ownership) | `tts` (kokoro_tts, kind: engine), `stt` (whisper_stt, kind: engine), `animation` (jaeger_animation, kind: engine), `messaging` (discord/telegram/imessage), `mind` (planned) |
 | **Hardware Packages** | body archetype | `jp01` (desk-scale, 3 controllers); future: turret, arm, lidar-body |
 | **Apps** | connection mechanism + face | `swift` (protocol), `tui` (embedding), `pyside6` (embedding), `studio` (protocol, multi-instance manager) |
 | **Souls** | character/tone | the 14 shipped character packs (`anakin_skywalker`, `bender`, `glados`, `jarvis`, `lilith`, `mochi`, `tars`, …) |

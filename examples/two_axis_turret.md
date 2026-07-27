@@ -33,7 +33,7 @@ packages don't go through `discover_modules()` today (see
 ## Topics
 
 All existing — no new topic types needed for pan/tilt specifically.
-`/act/motion` and `/sense/proprio` already carry joint-shaped data
+`/act/motor/command` and `/sense/proprio/state` already carry joint-shaped data
 (`ProprioReading.joints_rad`, `joints_vel_rps` — JP01's own MC01
 proprioception schema is already multi-joint, not turret-specific).
 
