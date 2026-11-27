@@ -13,12 +13,19 @@
 
 ---
 
+> **Jaeger ecosystem identity template**
+> Every generated repository declares a stable reverse-domain ID and one
+> artifact type: `module`, `application`, `project/workspace`, `framework`,
+> or `tooling`. The ID survives display-name and repository renames.
+
 > ## Replace-these checklist (delete this block once done)
 >
 > - [ ] `{{REPO_NAME}}` — every occurrence, this file + `docs/index.html` + `pyproject.toml.example`
 > - [ ] `{{DESCRIPTION}}` — one-line description, this file + `docs/index.html`
 > - [ ] `{{package_name}}` — the Python import name (snake_case) — rename the
 >       `{{package_name}}/` directory itself, and every path inside it
+> - [ ] Set the stable reverse-domain `id`, human `name`, artifact `type`,
+>       and provider `implementation` in `module.yaml`
 > - [ ] Fill in `{{package_name}}/module.yaml` (drop the `.example`
 >       suffix from every `*.example` file once real values are in)
 > - [ ] Pin a real JaegerOS version range in `pyproject.toml.example`

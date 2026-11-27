@@ -87,6 +87,10 @@ coexist, ANY-OF readiness).
   repo):
 
   ```yaml
+  id: org.jenkinsrobotics.tts.kokoro
+  name: JaegerKokoroTTS
+  type: module
+  implementation: kokoro
   module: kokoro_tts
   slot: tts
   version: 1.0.0

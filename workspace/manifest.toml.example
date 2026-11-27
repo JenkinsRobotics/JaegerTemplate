@@ -11,8 +11,12 @@
 
 [app]
 # This workspace's own identity — matches topology.yaml's `package:` and
-# requirements.txt.example's package name.
+# requirements.txt.example's package name. The reverse-domain ``id`` is
+# stable across display-name, repository, and launch-variant renames; every
+# Jaeger app manifest has type ``application``.
+id = "org.jenkinsrobotics.app.{{package_name}}"
 name = "{{package_name}}"
+type = "application"
 version = "0.1.0"
 
 # The JaegerOS version range this manifest's format was written against

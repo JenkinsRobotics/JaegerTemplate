@@ -7,7 +7,16 @@
 # Modelled on jaeger_os/nodes/kokoro_tts/module.yaml in JaegerOS — read
 # that file alongside this one if anything below is unclear.
 
-# The module's own name — must match the directory name under wherever
+# Stable ecosystem identity. ``id`` is globally unique and survives repo,
+# display-name, and import-package renames. ``name`` is for humans; ``type``
+# identifies the artifact class; ``implementation`` names the provider that
+# fills the stable capability slot (kokoro for tts, whisper for stt, etc.).
+id: "org.jenkinsrobotics.{{slot_name}}.{{implementation_name}}"
+name: "{{REPO_NAME}}"
+type: module
+implementation: "{{implementation_name}}"
+
+# The module's short runtime name — must match the directory name under wherever
 # this module gets discovered from (jaeger_os/nodes/<name>/ or
 # jaeger_os/plugins/<name>/ in-tree; an out-of-tree module root once 0.9's
 # out-of-tree loading lands).

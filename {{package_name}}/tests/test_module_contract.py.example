@@ -31,6 +31,10 @@ _MODULE_DIR = pathlib.Path(__file__).resolve().parent.parent
 
 def test_module_yaml_validates() -> None:
     doc = yaml.safe_load((_MODULE_DIR / "module.yaml").read_text())
+    assert doc["id"]
+    assert doc["name"]
+    assert doc["type"] == "module"
+    assert doc["implementation"]
     assert doc["module"]
     assert doc["slot"]
     assert doc["version"]
