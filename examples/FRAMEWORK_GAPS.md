@@ -42,6 +42,14 @@ no coordinate-frame/transform convention at all, plays this role).
 
 ## 3. No QoS / rate-budget story on the bus
 
+**SHIPPED (0.10.0).** `jaeger_os/contract/qos.py` — `Qos` (`depth`,
+`reliability` ∈ `{best_effort, reliable}`), `TOPIC_QOS` registry,
+`qos_for()`. Deliberately smaller than ROS's full QoS (no durability/
+deadline/liveliness/lifespan — nothing reads them yet). Verified on disk
+2026-11-26, with its own test (`dev/tests/jaeger_os/transport/
+test_qos.py`, docstring: "Parity gap 3b") green. Below is the gap as
+originally written, kept for history.
+
 **Tier: framework.** **Exposed by:** `lidar_map.md` (sensing side),
 `six_axis_arm.md` (actuation side).
 
@@ -139,13 +147,32 @@ For 1.0 readiness, in rough order of how many examples each unblocks:
 Tier 1 — frame in the whitepaper NOW, contract-tier at/before 1.0:
 - ACTIONS primitive: long-running goals w/ feedback + cancel (bus tier;
   trajectory contract is a special case). Every real robot needs cancel.
+- `take_runner` (JP01, 2026-11-26): **tier: framework — actions primitive;
+  second consumer JP01 takes.** JP01 5.0's Takes pipeline (design §8.4)
+  builds a JP01-side `take_runner` node in CC01 on top of the shipped,
+  wall-clock-only `jaeger_os.timeline.TimelineRunner` to add what filming
+  needs — cue holds + operator step, retake-from-cue, pre-rendered WAV
+  playback, face/light/motion cue dispatch, preflight, take log. It does
+  NOT land in JaegerOS in 5.0 (design §8.4 is explicit: this isn't the
+  framework delta); it is the second-consumer evidence a generalized
+  ACTIONS primitive (the bullet above) would need before graduating to
+  contract tier. Not shipped; recorded as evidence, not the fix.
 - TF / transform tree: named coordinate frames, static+dynamic transforms,
   time-aware queries (world→base→head→camera). Prereq for vision↔motion.
 - Robot description (URDF analog): geometry/kinematics/joint limits beside
   topology.yaml's controllers+capabilities. Prereq for sim/viz/planning.
+  JP01 evidence (2026-11-26): avatar-pack `jp01/model/jp01.glb` + a joint
+  map is JP01's first robot-description artifact (design §8.9); rig status
+  unverified.
 Tier 2 — operational muscle:
 - Bag record/replay (unify JP01 blackbox + Atropos lineage → `jaeger bag`;
-  doubles as Jaeger Train data capture).
+  doubles as Jaeger Train data capture). **SHIPPED (0.10.0)**:
+  `jaeger_os/transport/recorder.py` — blackbox (bounded in-memory ring,
+  no I/O until a trigger dumps it — JP01's `core/blackbox.py` §7.5
+  pattern, generalised) + continuous recording + replay, one tap point,
+  framed-binary format. Verified on disk 2026-11-26, `test_recorder.py`
+  green. Not yet a `jaeger bag` CLI — the mechanism shipped, the verb
+  didn't.
 - Multi-machine node discovery (or explicitly: topology-declared by design —
   the whitepaper must choose and say so).
 - REAL-TIME FRAMING (doc, not code): hard real-time = controller code tier;
@@ -156,6 +183,14 @@ viz (Studio's RViz-shaped job).
   (topic→type/publisher/rate/last-value) + `jaeger topics` CLI + protocol
   catalog frames — the Grafana/FANUC bind-anything property; prereq for
   the GUI-builder Suite app. Cheap: one bus = free catalog point.
+  **SHIPPED (0.10.0), partial**: `jaeger_os/app/catalog.py` —
+  `BusCatalog` (passive `/sys/node/meta` subscriber; `.nodes()`,
+  `.publishers_of()`, `.topics()`, late-attach `request_announce()`) is
+  the live graph; `jaeger_os/app/devui/` renders it in a browser page.
+  Verified on disk 2026-11-26, `test_bus_catalog.py` + `test_devui.py`
+  green. Still open: no `jaeger topics` CLI, no rate/last-value columns,
+  no protocol-catalog wire frames — the introspection OBJECT shipped,
+  the full tag-registry surface didn't.
 - PRIVILEGE BROKER (operator, 2026-07-14): JaegerOS is the SINGLE owner of
   the computer's privileges — nothing else asks the OS directly. Tool-tier
   gating (terminal/file/network) is SHIPPED; the macOS TCC layer
